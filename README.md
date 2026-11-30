@@ -43,6 +43,8 @@ The review has two acts. In **Act 1** you audit the server and collect evidence,
 > - **Onboard Tomas**, the new hire, with only the sudo right he needs
 > - Prove nobody else was harmed
 
+**Words in this story:** *offboarding* is removing a leaver's access; *onboarding* is giving a new hire theirs. An *access review* (or audit) checks who can do what on a server, with evidence. Each *control* (A1, B2...) is one question the auditor wants answered.
+
 **Time:** 90 min | **Cost:** free | **You need:** your Ubuntu environment with `sudo`. This lab creates users on it, so do not run it on a shared machine. `sudo ./teardown.sh` removes everything.
 
 > [!NOTE]
