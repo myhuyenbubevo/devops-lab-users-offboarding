@@ -20,7 +20,25 @@ The review has two acts. In **Act 1** you audit the server and collect evidence,
 > - **Onboard Tomas**, the new hire, with only the sudo right he needs
 > - Prove nobody else was harmed
 
-**Time:** 60-75 min | **Cost:** free | **You need:** your Ubuntu environment with `sudo`. This lab creates users on it, so do not run it on a shared machine. `sudo ./teardown.sh` removes everything.
+**Time:** 90 min | **Cost:** free | **You need:** your Ubuntu environment with `sudo`. This lab creates users on it, so do not run it on a shared machine. `sudo ./teardown.sh` removes everything.
+
+> [!NOTE]
+> **New to Linux users?** Read "Before you start" first. In Act 2 you do not write the two scripts from nothing: `offboard.sh` and `onboard.sh` are already in the repository with the first block done as an example and every other block described.
+
+---
+
+## Before you start: where Linux keeps its people
+
+| File | One line per | The fields you need |
+|------|--------------|---------------------|
+| `/etc/passwd` | account | `name:x:UID:GID:comment:home:shell`. UID 0 is root; humans usually start at 1000 |
+| `/etc/shadow` | account (root only) | `name:password-hash:...`. An **empty** second field means "no password needed" |
+| `/etc/group` | group | `name:x:GID:member1,member2` |
+| `/etc/sudoers.d/*` | sudo rule file | who may run what as root |
+
+Fields are separated by `:`. `awk -F: '{print $1, $3}' /etc/passwd` prints field 1 (the name) and field 3 (the UID) of every line: `-F:` says "split on `:`", `$3` is the third field.
+
+On your own machine, **your own user** also appears in these files (often with UID 1000, and in the group `sudo`). That is normal: it is the person running the lab, not a finding.
 
 ---
 
@@ -34,7 +52,7 @@ Fork this repository, clone your fork inside your Ubuntu environment, then run:
 sudo ./setup.sh
 ```
 
-Then see what the automated review thinks of the server right now (it will be unhappy, that is the point):
+It ends with `The server is ready. Friday, 16:45.` Then see what the automated review thinks of the server right now (it will be unhappy, that is the point: `17 check(s) failed, 5 passed`):
 
 ```bash
 sudo ./verify.sh
@@ -48,15 +66,17 @@ Do not fix anything from the list yet. An auditor who fixes while looking destro
 
 Each control is a question. Finding the command is part of the job: use `man`, `--help`, or ask your AI chat *how* to find something. For each control, write down the command that produced the evidence. You will paste some of them in your submission.
 
-| Control | Question | Where to look |
-|---------|----------|---------------|
-| A1 | How many human accounts exist (UID 1000 or above)? Who are they? | `/etc/passwd`, `getent` |
-| A2 | Who can use `sudo`? There are **two different ways** someone can get it. Find both. | groups, `/etc/sudoers.d/` |
-| A3 | Which accounts are in the group `devs`? In `ops`? | `getent group`, `id` |
-| A4 | Is there any account **other than root** that has UID 0? What does that mean? | `/etc/passwd`, third field |
-| A5 | Is there any account with an **empty password**? | `/etc/shadow` (root only), second field |
-| A6 | What does `passwd -S` print for each human? What do the letters mean? | `man passwd` |
-| A7 | When did Maya last change her password? Does it ever expire? | `chage -l` |
+| Control | Question | A command to start with |
+|---------|----------|-------------------------|
+| A1 | How many human accounts exist (UID 1000 or above)? Who are they? | `awk -F: '$3>=1000 && $3<60000 {print $1, $3}' /etc/passwd` |
+| A2 | Who can use `sudo`? There are **two different ways** someone can get it. Find both. | `getent group sudo`, then `ls /etc/sudoers.d/` and `sudo cat` each file |
+| A3 | Which accounts are in the group `devs`? In `ops`? | `getent group devs ops` |
+| A4 | Is there any account **other than root** that has UID 0? What does that mean? | `awk -F: '$3==0' /etc/passwd` |
+| A5 | Is there any account with an **empty password**? | `sudo awk -F: '$2==""{print $1}' /etc/shadow` |
+| A6 | What does `passwd -S` print for each human? What do the letters mean? | `sudo passwd -S maya`, then `man passwd` (search `/-S`) |
+| A7 | When did Maya last change her password? Does it ever expire? | `sudo chage -l maya` |
+
+For example, A3 prints `devs:x:1000:priya,maya,sam-contractor`: the members are after the last `:`. And A6 prints `maya P 2026-11-30 0 99999 7 -1`: the second field `P` means "has a usable password". What does `NP` mean for `sam-contractor`?
 
 > **Predict** Before you run anything for control A4: how many accounts do you expect to have UID 0? Then check. If the answer is more than one, you just found the most dangerous thing on this server.
 
@@ -66,11 +86,11 @@ Each control is a question. Finding the command is part of the job: use `man`, `
 
 Deleting her account is not offboarding. Access hides in five places, one control for each. Find the evidence for all five:
 
-1. **B1 Groups:** which privileged groups is she in?
-2. **B2 SSH:** how could she log in without a password from her laptop? Look in her home directory.
-3. **B3 Cron:** does she have scheduled jobs running on this server?
-4. **B4 Processes:** is anything running **as Maya** right now? (`ps`, `pgrep`)
-5. **B5 Files:** which files outside her home directory does she own? (`find / -xdev -user maya`)
+1. **B1 Groups:** which privileged groups is she in? (`id maya`)
+2. **B2 SSH:** how could she log in without a password from her laptop? Look in her home directory (`sudo ls -la /home/maya/.ssh`).
+3. **B3 Cron:** does she have scheduled jobs running on this server? (`sudo crontab -l -u maya`: a line like `*/5 * * * * /home/maya/backup-sync.sh` means "every 5 minutes")
+4. **B4 Processes:** is anything running **as Maya** right now? (`pgrep -u maya -a`)
+5. **B5 Files:** which files outside her home directory does she own? (`sudo find / -xdev -user maya -not -path '/home/maya*'`; `-xdev` stays on one disk, `2>/dev/null` at the end hides "permission denied" noise)
 
 One of her files is `/srv/clippy/backups`, a directory the whole team writes into. What happens to that directory if you just delete Maya?
 
@@ -118,7 +138,7 @@ Your notes are your evidence. Act 2 is where the findings turn into scripts.
 
 ### Part 4 - Remediation R1: offboard Maya (a script, because there will be a next time)
 
-Write `offboard.sh` that does **everything**, for any user given as `$1`, in a safe order. At the end it must:
+Open `offboard.sh` in your editor. It already has strict mode (`set -euo pipefail`), a `usage` message when the user name is missing (`$1` is the first argument you type after the script name), a variable for the successor, and **block 1 done** (lock, expire, no shell). Fill in the other blocks; each has a tip. At the end the script must:
 
 - **Lock** the password, **expire** the account and set the shell to `/usr/sbin/nologin`
 - **Kill** every process she owns
@@ -129,9 +149,23 @@ Write `offboard.sh` that does **everything**, for any user given as `$1`, in a s
 - **Reassign** her files under `/srv/clippy` to **Priya**
 - NOT delete the account
 
-Make it a proper script: `set -euo pipefail`, a `usage` message when `$1` is missing, and a variable for the successor.
+Work one block at a time, and test after each:
 
-> **Stuck?** Starting points: `usermod -L -e 1 -s ...`, `pkill -KILL -u`, `crontab -u USER -r`, `gpasswd -d USER GROUP`, `tar czf`, `find DIR -user USER -exec chown NEW {} +`. Look each one up before you use it.
+```bash
+sudo ./offboard.sh maya
+sudo ./verify.sh
+```
+
+> **Stuck?**
+>
+> | You see | It means | Do this |
+> |---------|----------|---------|
+> | `usage: sudo ./offboard.sh USER` | you forgot the name | `sudo ./offboard.sh maya` |
+> | the script stops right after `pkill` or `crontab` with no message | nothing to kill or no crontab, so the command "failed" and `set -e` stopped the script | add `\|\| true` at the end of that line, as the tip says |
+> | `gpasswd: user 'maya' is not a member of 'sudo'` on a second run | she was already removed the first time | fine; add `\|\| true` if you want the script to run twice cleanly |
+> | `Permission denied` | you ran it without `sudo` | `sudo ./offboard.sh maya` |
+
+Look each command up (`man usermod`, `man gpasswd`) before you rely on it.
 
 Then deal with the accounts nobody remembered (controls A4 and A5). Decide what to do with the extra UID 0 account and with `sam-contractor` (the empty password). Put those fixes in the same script, or in a second one, and **write one sentence in your submission about why** you chose to delete or to lock each.
 
@@ -141,7 +175,7 @@ Then deal with the accounts nobody remembered (controls A4 and A5). Decide what 
 
 Tomas starts Monday. He needs to restart the app when it hangs, and nothing else.
 
-Write `onboard.sh` that:
+Open `onboard.sh`. Block 1 (create the account) is done. It must:
 
 - Creates `tomas` with a home directory and `bash`, in the group `devs`
 - Sets a temporary password and **forces a change at first login**
@@ -155,7 +189,19 @@ Rules for sudo files:
 
 > **Break it** Write a draft with a typo (for example `NOPASWD:`) and run `visudo -cf` on it. Read the error. Now think about what would happen if you had put that typo straight into `/etc/sudoers.d/` with a normal editor, and then lost your only root session.
 
-Prove it: `sudo -l -U tomas` should list exactly one command.
+Prove it:
+
+```bash
+sudo ./onboard.sh
+sudo -l -U tomas
+```
+
+The last lines of `sudo -l -U tomas` must list exactly one command:
+
+```text
+User tomas may run the following commands on lab-machine:
+    (root) NOPASSWD: /usr/bin/systemctl restart clippy
+```
 
 ### Part 6 - Prove it: nobody else was harmed
 
@@ -165,7 +211,7 @@ Prove it: `sudo -l -U tomas` should list exactly one command.
 sudo ./verify.sh
 ```
 
-Every check must pass. `verify.sh` also checks that Priya still has her groups and her account, because offboarding that locks out the team is a worse day than the leak you were preventing.
+Each line starts with `PASS` or `FAIL`, grouped by section, and says what must be true (for example `FAIL  ...and nothing else (no ALL)` means Tomas can still run more than one command). Every check must pass: the last line must be **ALL CHECKS PASSED (22/22)**. `verify.sh` also checks that Priya still has her groups and her account, because offboarding that locks out the team is a worse day than the leak you were preventing.
 
 ---
 
