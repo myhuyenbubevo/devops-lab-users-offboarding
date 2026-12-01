@@ -1,19 +1,19 @@
 # LAB | Users & Groups: Offboarding Friday
 
-**In short:** a developer is leaving today. You first check who can get into a practice server, without changing anything, then you remove her access with a script, and give a new hire exactly the rights he needs.
+**In short:** a developer is leaving today. You first check who can get into a practice server, without changing anything, then you remove the leaver's access with a script, and give a new hire exactly the rights the job needs.
 
 | You start with | You finish with |
 |----------------|-----------------|
-| a server with three people's accounts and two suspicious extra ones, and a leaver (Maya) who still has every key | Maya locked out with her work kept and handed over, Tomas onboarded with one sudo right, two reusable scripts, and a green `verify.sh` |
+| a server with three people's accounts and two suspicious extra ones, and a leaver (Maya) who still has every key | Maya locked out, with Maya's work kept and handed over, Tomas onboarded with one sudo right, two reusable scripts, and a green `verify.sh` |
 
 ## The situation
 
-Maya, Clippy's lead developer, leaves today at 17:30, and an auditor is on site for the yearly access review. The CTO wants her locked out without breaking anything; the auditor wants evidence. The lab has two acts: in **Act 1** you only look and collect evidence; in **Act 2** you fix things with scripts, and you also onboard Tomas, the new hire.
+Maya, Clippy's lead developer, leaves today at 17:30, and an auditor is on site for the yearly access review. The CTO wants Maya locked out without breaking anything; the auditor wants evidence. The lab has two acts: in **Act 1** you only look and collect evidence; in **Act 2** you fix things with scripts, and you also onboard Tomas, the new hire.
 
 > **Your mission**
 > - **Audit** the server and find every account and permission that is a risk (each one is a numbered *control* with the evidence you must show)
-> - **Offboard Maya**: remove every way she can get in, keep her work, and hand it to Priya
-> - **Onboard Tomas**, the new hire, with only the sudo right he needs
+> - **Offboard Maya**: remove every way into the server, keep the work, and hand it to Priya
+> - **Onboard Tomas**, the new hire, with only the sudo right the job needs
 > - Prove nobody else was harmed
 
 **Words in this story:** *offboarding* is removing a leaver's access; *onboarding* is giving a new hire theirs. An *access review* (or audit) checks who can do what on a server, with evidence. Each *control* (A1, B2...) is one question the auditor wants answered.
