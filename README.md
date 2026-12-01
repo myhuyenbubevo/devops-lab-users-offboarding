@@ -20,21 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** a developer is leaving today. You first check who can get into a practice server, without changing anything, then you remove her access with a script, and give a new hire exactly the rights he needs.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| a server with three people's accounts and two suspicious extra ones, and a leaver (Maya) who still has every key | Maya locked out with her work kept and handed over, Tomas onboarded with one sudo right, two reusable scripts, and a green `verify.sh` |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=596acc52" width="300" alt="Before and after: two accounts of people who left can still log in, then they are locked and their keys removed"></p>
 
-```text
-ACCESS REVIEW - clippy-staging
-Requested by : the insurer of the forty-cafe franchise that runs on Clippy
-Last year's finding : "No evidence that accounts have been reviewed in 24 months."
-Reviewer on site : you
-Hard stop : the leaver's laptop goes back at 17:30
-```
-
-The leaver is Maya, Clippy's lead developer. The CTO's only instruction: *"By the time she walks out, she must have no way into our servers, and nothing may break."* The auditor's only instruction: *"Show me evidence, not promises."*
-
-The review has two acts. In **Act 1** you audit the server and collect evidence, and you do not fix anything. At the interval a message arrives. In **Act 2** you remediate, with scripts, because there will be a next leaver.
+Maya, Clippy's lead developer, leaves today at 17:30, and an auditor is on site for the yearly access review. The CTO wants her locked out without breaking anything; the auditor wants evidence. The lab has two acts: in **Act 1** you only look and collect evidence; in **Act 2** you fix things with scripts, and you also onboard Tomas, the new hire.
 
 > [!IMPORTANT]
 > **Your mission**
@@ -168,7 +164,7 @@ Your notes are your evidence. Act 2 is where the findings turn into scripts.
 
 ### Part 4 - Remediation R1: offboard Maya (a script, because there will be a next time)
 
-Open `offboard.sh` in your editor. It already has strict mode (`set -euo pipefail`), a `usage` message when the user name is missing (`$1` is the first argument you type after the script name), a variable for the successor, and **block 1 done** (lock, expire, no shell). Fill in the other blocks; each has a tip. At the end the script must:
+Open `offboard.sh` with `nano offboard.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes). It already has strict mode (`set -euo pipefail`), a `usage` message when the user name is missing (`$1` is the first argument you type after the script name), a variable for the successor, and **block 1 done** (lock, expire, no shell). Fill in the other blocks; each has a tip. At the end the script must:
 
 - **Lock** the password, **expire** the account and set the shell to `/usr/sbin/nologin`
 - **Kill** every process she owns
